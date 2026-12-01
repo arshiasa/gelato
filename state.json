@@ -3,6 +3,9 @@
     "Shahrak Gharb (شهرک غرب)": false,
     "Velenjak (ولنجک)": false
   },
-  "errors": {},
-  "last_checked": "2026-11-30T22:20:05.654003+00:00"
+  "errors": {
+    "Shahrak Gharb (شهرک غرب)": "HTTP Error 604: <none>",
+    "Velenjak (ولنجک)": "HTTP Error 604: <none>"
+  },
+  "last_checked": "2026-12-01T10:57:34.631789+00:00"
 }
