@@ -3,8 +3,6 @@
     "Shahrak Gharb (شهرک غرب)": false,
     "Velenjak (ولنجک)": false
   },
-  "errors": {
-    "Shahrak Gharb (شهرک غرب)": "The read operation timed out"
-  },
-  "last_checked": "2026-12-08T19:27:16.127699+00:00"
+  "errors": {},
+  "last_checked": "2026-12-09T04:11:23.858645+00:00"
 }
