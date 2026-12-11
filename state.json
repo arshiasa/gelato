@@ -3,6 +3,8 @@
     "Shahrak Gharb (شهرک غرب)": false,
     "Velenjak (ولنجک)": false
   },
-  "errors": {},
-  "last_checked": "2026-12-10T23:59:28.012428+00:00"
+  "errors": {
+    "Shahrak Gharb (شهرک غرب)": "HTTP Error 500: Internal Server Error"
+  },
+  "last_checked": "2026-12-11T13:45:37.964867+00:00"
 }
