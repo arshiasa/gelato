@@ -1238,6 +1238,7 @@
 
                     <div id="game-overlay" class="game-overlay">
                         <div class="overlay-bubble">
+                            <canvas id="gameover-cat" class="light-lock" width="264" height="236" style="width:132px; height:118px; display:none;" aria-label="میم گربه یخ‌خور"></canvas>
                             <h4 id="overlay-title" class="overlay-title font-display">پشن‌کوچولو آماده‌ست</h4>
                             <p id="overlay-desc" class="overlay-desc">بکش یا با کلیدهای جهت‌نما حرکت کن. کلید Space مکث می‌زنه.</p>
                             <div id="overlay-stats" class="overlay-stats"></div>
@@ -1368,7 +1369,58 @@
             [587, 740, 880, 1175].forEach((n, i) => playTone(n, n * 1.05, 0.18, 'sine', 0.085, i * 0.065));
         }
         function sfxPop() { playTone(560, 880, 0.09, 'sine', 0.065); }
-        function sfxBonk() { playTone(230, 92, 0.18, 'sawtooth', 0.06); }
+        function triggerIceCrack(ac, startTime, freqBase, dur, gainPeak) {
+            const sampleCount = Math.max(1, Math.floor(ac.sampleRate * dur));
+            const buf = ac.createBuffer(1, sampleCount, ac.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < sampleCount; i++) {
+                const p = i / sampleCount;
+                const spike = (i % Math.max(1, Math.floor(ac.sampleRate * 0.0085)) < 18) ? 1.85 : 0.72;
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - p, 1.32) * spike;
+            }
+            const src = ac.createBufferSource();
+            src.buffer = buf;
+
+            const hp = ac.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.setValueAtTime(1450, startTime);
+
+            const bp = ac.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(freqBase, startTime);
+            bp.Q.setValueAtTime(2.6, startTime);
+
+            const g = ac.createGain();
+            g.gain.setValueAtTime(0.0001, startTime);
+            g.gain.linearRampToValueAtTime(gainPeak, startTime + 0.005);
+            g.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+            src.connect(hp);
+            hp.connect(bp);
+            bp.connect(g);
+            g.connect(ac.destination);
+            src.start(startTime);
+            src.stop(startTime + dur + 0.01);
+        }
+
+        function sfxIceCrunch() {
+            const ac = ensureAudio();
+            if (!ac) return;
+            const now = ac.currentTime;
+            // 3 aggressive Crunchy-Cat-style ice chomps: CRONCH - CRONCH - CRUNCH!
+            [0, 0.16, 0.32].forEach((offset, idx) => {
+                const t = now + offset;
+                triggerIceCrack(ac, t, 2800 + idx * 550, 0.11, 0.24);
+                triggerIceCrack(ac, t + 0.018, 4900 + idx * 600, 0.075, 0.18);
+                triggerIceCrack(ac, t + 0.045, 6200, 0.055, 0.14);
+                playTone(175 - idx * 14, 78, 0.08, 'triangle', 0.09, offset);
+            });
+            // Final sharp crystalline crack + tiny brain-freeze cat squeak
+            triggerIceCrack(ac, now + 0.46, 5600, 0.085, 0.17);
+            playTone(620, 910, 0.11, 'triangle', 0.055, 0.50);
+            playTone(910, 490, 0.16, 'sine', 0.045, 0.60);
+        }
+        function sfxBonk() { sfxIceCrunch(); }
         function sfxGameOver(isNew) {
             if (isNew) [523, 659, 784, 1046].forEach((n, i) => playTone(n, n, 0.2, 'triangle', 0.09, i * 0.09));
             else {
@@ -2084,6 +2136,7 @@
             feverMeter: 0, feverTime: 0, magnetTime: 0,
             spawnTimer: 0.4, elapsed: 0, invuln: 0, shake: 0,
             hitstop: 0, catchSquash: 0, footPhase: 0,
+            crunchTimer: 0, crunchCount: 0, lastHitIce: false,
             order: [], // [{ kind, label, color, done }]
             tower: [], // visual scoops stacked on cone
             items: [], telegraphs: [], particles: [], puffs: [], popups: [],
@@ -2134,8 +2187,11 @@
             game.totalCaught = 0; game.ordersDone = 0;
             game.feverMeter = 0; game.feverTime = 0; game.magnetTime = 0;
             game.elapsed = 0; game.spawnTimer = 0.22; game.invuln = 0; game.shake = 0;
-            game.hitstop = 0; game.tower = []; game.items = []; game.telegraphs = []; game.particles = []; game.puffs = []; game.popups = [];
+            game.hitstop = 0; game.crunchTimer = 0; game.lastHitIce = false;
+            game.tower = []; game.items = []; game.telegraphs = []; game.particles = []; game.puffs = []; game.popups = [];
             game.playerX = game.w / 2; game.targetX = game.w / 2;
+            const goCat = document.getElementById('gameover-cat');
+            if (goCat) goCat.style.display = 'none';
             rollOrder();
             gameOverlay.classList.add('is-hidden');
             pauseGameBtn.hidden = false; pauseGameBtn.textContent = 'مکث';
@@ -2143,8 +2199,9 @@
             sfxCatch(3, false);
         }
 
-        function finishGame() {
+        function finishGame(hitByIce = false) {
             game.state = 'over';
+            game.lastHitIce = hitByIce;
             pauseGameBtn.hidden = true;
             const isNew = game.score > bestScore;
             if (isNew) {
@@ -2152,9 +2209,12 @@
                 try { localStorage.setItem(BEST_KEY, String(bestScore)); } catch {}
             }
             updateGameHUD();
-            sfxGameOver(isNew);
+            if (!hitByIce) sfxGameOver(isNew);
 
-            overlayTitle.textContent = isNew ? 'رکورد جدید!' : 'دور تموم شد';
+            const goCat = document.getElementById('gameover-cat');
+            if (goCat) goCat.style.display = hitByIce ? 'block' : 'none';
+
+            overlayTitle.textContent = isNew ? 'رکورد جدید!' : (hitByIce ? 'قرچ! مغزت یخ زد!' : 'دور تموم شد');
             overlayDesc.textContent = `موج ${toFa(game.wave)} · ${toFa(game.totalCaught)} اسکوپ · ${toFa(game.dodges)} جاخالی`;
             overlayStats.innerHTML =
                 `<span class="hud-pill">امتیاز: ${toFa(game.score)}</span>` +
@@ -2483,14 +2543,16 @@
                                 game.lives -= 1;
                                 game.combo = 0;
                                 game.invuln = 0.78;
-                                game.shake = it.variant === 'giant' ? 1.4 : 1.05;
-                                game.hitstop = 0.05;
-                                sfxBonk();
-                                spawnBurst(it.x, it.y, ['#8dd5f5', '#ffffff', '#4aa8e0'], it.variant === 'giant' ? 20 : 14);
-                                game.popups.push({ x: it.x, y: catcherY - 24, text: 'اخ!', color: '#1b628a', life: 1 });
+                                game.shake = it.variant === 'giant' ? 1.45 : 1.15;
+                                game.hitstop = 0.055;
+                                game.crunchTimer = 1.18;
+                                game.crunchCount += 1;
+                                sfxIceCrunch();
+                                spawnBurst(it.x, it.y, ['#8dd5f5', '#ffffff', '#4aa8e0'], it.variant === 'giant' ? 22 : 16);
+                                game.popups.push({ x: it.x, y: catcherY - 24, text: '−۱ ♥', color: '#1b628a', life: 1 });
                                 if (game.tower.length > 0) game.tower.pop();
                                 updateGameHUD();
-                                if (game.lives <= 0) { finishGame(); break; }
+                                if (game.lives <= 0) { finishGame(true); break; }
                             }
                         } else if (it.kind === 'heart') {
                             game.lives = Math.min(3, game.lives + 1);
@@ -2840,7 +2902,204 @@
                 ctx.restore();
             }
 
+            // Live Crunchy Cat eating ice meme popup inside arena when hit by ice!
+            if (game.crunchTimer > 0) {
+                game.crunchTimer = Math.max(0, game.crunchTimer - dt);
+                const elapsed = 1.18 - game.crunchTimer;
+                const popScale = elapsed < 0.12
+                    ? (0.4 + (elapsed / 0.12) * 0.72)
+                    : (game.crunchTimer < 0.2 ? (game.crunchTimer / 0.2) : 1);
+                const alpha = game.crunchTimer < 0.2 ? Math.max(0, game.crunchTimer / 0.2) : 1;
+
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.translate(w / 2, 126);
+                ctx.scale(popScale, popScale);
+                ctx.rotate(Math.sin(elapsed * 26) * 0.045);
+
+                // Comic starburst backing
+                ctx.beginPath();
+                const spikes = 14;
+                for (let i = 0; i < spikes * 2; i++) {
+                    const rad = i % 2 === 0 ? 92 : 76;
+                    const ang = (Math.PI * i) / spikes + elapsed * 0.6;
+                    const bx = Math.cos(ang) * rad;
+                    const by = Math.sin(ang) * (rad * 0.82);
+                    if (i === 0) ctx.moveTo(bx, by);
+                    else ctx.lineTo(bx, by);
+                }
+                ctx.closePath();
+                ctx.fillStyle = '#dff5ff';
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                drawCrunchyCatHead(ctx, 0, -4, 1.04, elapsed, sec);
+
+                // Bold comic caption toggling CRONCH! / قرچ قرچ! / مغزم یخ زد!
+                const caption = elapsed >= 0.54 ? 'مغزم یخ زد!' : (game.crunchCount % 2 === 0 ? 'قرچ قرچ!' : 'CRONCH!');
+                ctx.direction = caption === 'CRONCH!' ? 'ltr' : 'rtl';
+                ctx.font = '800 22px "Lalezar", "Vazirmatn", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5;
+                ctx.strokeText(caption, 0, 58);
+                ctx.fillStyle = '#15628d';
+                ctx.fillText(caption, 0, 58);
+                ctx.direction = 'inherit';
+                ctx.restore();
+            }
+
+            // Animate Game Over Crunchy Cat if player lost to ice
+            if (game.state === 'over' && game.lastHitIce) {
+                const goCat = document.getElementById('gameover-cat');
+                if (goCat && goCat.style.display !== 'none') {
+                    const gctx = sizeCanvas(goCat, 132, 118);
+                    gctx.clearRect(0, 0, 132, 118);
+                    drawCrunchyCatHead(gctx, 66, 62, 1.15, (sec * 0.72) % 0.95, sec);
+                }
+            }
+
             ctx.restore();
+        }
+
+        // Pure Canvas 2D Crunchy Cat (Luna ice-cronch meme) renderer
+        function drawCrunchyCatHead(c, cx, cy, scale, elapsed, sec) {
+            const chompIdx = Math.min(2, Math.floor(elapsed / 0.16));
+            const phase = (elapsed % 0.16) / 0.16;
+            const scrunch = elapsed < 0.54 && phase < 0.56;
+            const freezeShock = elapsed >= 0.54;
+            const jx = scrunch ? Math.sin(sec * 75) * 2.5 : (freezeShock ? Math.sin(sec * 50) * 1.4 : 0);
+            const jy = scrunch ? Math.cos(sec * 82) * 2 : 0;
+
+            c.save();
+            c.translate(cx + jx, cy + jy);
+            c.scale(scale * (scrunch ? 1.08 : 1), scale * (scrunch ? 0.91 : 1));
+
+            // Flattened airplane meme ears
+            const ear = (side) => {
+                c.save();
+                c.translate(side * 28, -22);
+                c.rotate(side * (scrunch ? 0.85 : 0.48));
+                c.beginPath();
+                c.moveTo(-12, 8); c.lineTo(0, -22); c.lineTo(12, 8); c.closePath();
+                c.fillStyle = '#fffdf9'; c.fill();
+                c.strokeStyle = INK; c.lineWidth = 2.4; c.stroke();
+                c.beginPath();
+                c.moveTo(-6, 5); c.lineTo(0, -13); c.lineTo(6, 5); c.closePath();
+                c.fillStyle = '#ffb5cc'; c.fill();
+                c.restore();
+            };
+            ear(-1); ear(1);
+
+            // Fluffy chubby cat face
+            c.beginPath();
+            c.ellipse(0, 0, 39, 32, 0, 0, Math.PI * 2);
+            c.fillStyle = '#fffdf9'; c.fill();
+            c.strokeStyle = INK; c.lineWidth = 2.6; c.stroke();
+
+            // Warm tabby forehead patches (Luna vibe)
+            c.save();
+            c.beginPath(); c.ellipse(0, 0, 38, 31, 0, 0, Math.PI * 2); c.clip();
+            c.fillStyle = '#d4b89f';
+            c.beginPath(); c.ellipse(-18, -24, 24, 16, -0.25, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#8b7362';
+            c.beginPath(); c.ellipse(20, -22, 20, 15, 0.3, 0, Math.PI * 2); c.fill();
+            c.restore();
+
+            if (scrunch) {
+                c.strokeStyle = INK; c.lineWidth = 2; c.lineCap = 'round';
+                c.beginPath();
+                c.moveTo(-8, -17); c.lineTo(-2, -13); c.lineTo(2, -13); c.lineTo(8, -17);
+                c.stroke();
+            }
+
+            // Vibrating whiskers
+            c.strokeStyle = INK; c.lineWidth = 1.6; c.lineCap = 'round';
+            const wOff = scrunch ? Math.sin(sec * 90) * 3 : 0;
+            [-1, 1].forEach((side) => {
+                c.beginPath();
+                c.moveTo(side * 24, 4); c.lineTo(side * 46, 1 + wOff);
+                c.moveTo(side * 24, 9); c.lineTo(side * 45, 11 - wOff);
+                c.stroke();
+            });
+
+            // Rosy puffy cheeks
+            c.fillStyle = 'rgba(255, 128, 162, 0.55)';
+            c.beginPath();
+            c.ellipse(-22, 8, 8, 5, 0, 0, Math.PI * 2);
+            c.ellipse(22, 8, 8, 5, 0, 0, Math.PI * 2);
+            c.fill();
+
+            // Eyes: violent scrunch > < OR intense unblinking O_O stare
+            if (scrunch) {
+                c.strokeStyle = INK; c.lineWidth = 3.2; c.lineCap = 'round';
+                c.beginPath();
+                c.moveTo(-22, -9); c.lineTo(-10, -3); c.lineTo(-22, 2);
+                c.moveTo(22, -9); c.lineTo(10, -3); c.lineTo(22, 2);
+                c.stroke();
+            } else {
+                const er = freezeShock ? 9.5 : 8.5;
+                [-15, 15].forEach((ex) => {
+                    c.beginPath(); c.arc(ex, -4, er, 0, Math.PI * 2);
+                    c.fillStyle = '#fffdf9'; c.fill();
+                    c.strokeStyle = INK; c.lineWidth = 2.2; c.stroke();
+                    c.beginPath(); c.arc(ex, -4, freezeShock ? 5.6 : 4.8, 0, Math.PI * 2);
+                    c.fillStyle = '#1f1614'; c.fill();
+                    c.beginPath(); c.arc(ex - 2.2, -6.5, 2.2, 0, Math.PI * 2);
+                    c.fillStyle = '#ffffff'; c.fill();
+                });
+            }
+
+            // Nose
+            c.fillStyle = '#ff85a8';
+            c.beginPath(); c.moveTo(-4, 2); c.lineTo(4, 2); c.lineTo(0, 6.5); c.closePath(); c.fill();
+
+            // Open chomping mouth + fangs
+            const mouthH = scrunch ? 8 : 13;
+            c.beginPath(); c.ellipse(0, 15, 13, mouthH * 0.72, 0, 0, Math.PI * 2);
+            c.fillStyle = '#d9486b'; c.fill();
+            c.strokeStyle = INK; c.lineWidth = 2.2; c.stroke();
+
+            c.fillStyle = '#ffffff';
+            c.beginPath(); c.moveTo(-8, 10); c.lineTo(-5, 15); c.lineTo(-2, 10); c.fill();
+            c.beginPath(); c.moveTo(2, 10); c.lineTo(5, 15); c.lineTo(8, 10); c.fill();
+
+            if (!freezeShock) {
+                const iSize = Math.max(0.45, 1 - chompIdx * 0.25);
+                c.save();
+                c.translate(0, 16);
+                c.rotate(scrunch ? -0.15 : 0.08);
+                c.scale(iSize, iSize);
+                c.beginPath(); c.roundRect(-12, -8, 24, 16, 4);
+                c.fillStyle = '#9be2ff'; c.fill();
+                c.strokeStyle = '#ffffff'; c.lineWidth = 2.2; c.stroke();
+                c.fillStyle = 'rgba(255,255,255,0.75)';
+                c.beginPath(); c.roundRect(-8, -5, 6, 8, 2); c.fill();
+                c.restore();
+
+                if (scrunch) {
+                    c.fillStyle = '#a8e8ff';
+                    c.strokeStyle = '#3b9cd9'; c.lineWidth = 1.2;
+                    [[-22, 18, -0.5], [24, 15, 0.4], [-15, 29, 0.2], [18, 27, -0.3]].forEach(([sx, sy, rot]) => {
+                        c.save(); c.translate(sx, sy); c.rotate(rot);
+                        c.beginPath(); c.moveTo(0, -5); c.lineTo(5, 0); c.lineTo(0, 5); c.lineTo(-4, 1); c.closePath();
+                        c.fill(); c.stroke(); c.restore();
+                    });
+                }
+            } else {
+                c.strokeStyle = '#38a0e6'; c.lineWidth = 2.6; c.lineCap = 'round';
+                [-1, 1].forEach((side) => {
+                    c.beginPath();
+                    c.moveTo(side * 42, -26);
+                    c.lineTo(side * 36, -15);
+                    c.lineTo(side * 44, -14);
+                    c.lineTo(side * 37, -2);
+                    c.stroke();
+                });
+            }
+
+            c.restore();
         }
 
         // ── Main Loop ──
