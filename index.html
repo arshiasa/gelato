@@ -815,6 +815,7 @@
         .hud-pill.is-combo { background: #fff3c9; border-color: #ffd86d; color: #9c5b00; }
         .hud-pill.is-best { background: #e1f9ee; border-color: #a4e8ca; color: #0f7653; }
         .hud-pill.is-lives { background: #ffe8f0; border-color: #ffc2d7; color: #d93b6f; letter-spacing: 0.08em; }
+        .hud-pill.is-wave { background: #e6f5ff; border-color: #a9ddf7; color: #195f87; }
 
         /* Mini order ticket strip above arena */
         .order-strip {
@@ -1212,6 +1213,7 @@
                     <div class="game-hud tabular">
                         <span class="hud-pill" id="hud-score">امتیاز: ۰</span>
                         <span class="hud-pill is-combo" id="hud-combo">کمبو ×۱</span>
+                        <span class="hud-pill is-wave" id="hud-wave">موج ۱</span>
                         <span class="hud-pill is-best" id="hud-best">رکورد: ۰</span>
                         <span class="hud-pill is-lives" id="hud-lives" aria-label="جان‌ها">♥♥♥</span>
                     </div>
@@ -1247,10 +1249,11 @@
                 <div class="game-bar">
                     <div class="legend-row">
                         <span class="legend-item"><span class="legend-dot" style="background:#ffb703;"></span>پشن (+۱۰)</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#ff8fb1;"></span>توت‌فرنگی/پسته (+۱۵)</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#ffe042;"></span>ستاره طلایی (تب شیرین)</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#ff9de2;"></span>آهنربای قلبی</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#8dd5f5;"></span>یخ اخمو (−۱)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#ff8fb1;"></span>توت/پسته (+۱۵)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#ffe042;"></span>ستاره (تب)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#ff9de2;"></span>آهنربا</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#8dd5f5;"></span>یخ (−۱)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#5db6eb;"></span>جاخالی (+۵)</span>
                     </div>
                     <div class="game-tools">
                         <button type="button" id="pause-game-btn" class="mini-tool" hidden>مکث</button>
@@ -2055,6 +2058,7 @@
 
         const hudScore = document.getElementById('hud-score');
         const hudCombo = document.getElementById('hud-combo');
+        const hudWave = document.getElementById('hud-wave');
         const hudBest = document.getElementById('hud-best');
         const hudLives = document.getElementById('hud-lives');
         const orderChipsEl = document.getElementById('order-chips');
@@ -2075,14 +2079,14 @@
             state: 'idle',
             w: 760, h: 418,
             playerX: 380, targetX: 380, playerVX: 0,
-            score: 0, lives: 3, combo: 0, maxCombo: 0,
+            score: 0, lives: 3, combo: 0, maxCombo: 0, wave: 1, dodges: 0,
             totalCaught: 0, ordersDone: 0,
             feverMeter: 0, feverTime: 0, magnetTime: 0,
-            spawnTimer: 0.5, elapsed: 0, invuln: 0, shake: 0,
+            spawnTimer: 0.4, elapsed: 0, invuln: 0, shake: 0,
             hitstop: 0, catchSquash: 0, footPhase: 0,
             order: [], // [{ kind, label, color, done }]
             tower: [], // visual scoops stacked on cone
-            items: [], particles: [], puffs: [], popups: [],
+            items: [], telegraphs: [], particles: [], puffs: [], popups: [],
             keys: { left: false, right: false }
         };
 
@@ -2102,12 +2106,21 @@
             ).join('');
         }
 
+        function getComboMult(c) {
+            if (c >= 15) return 5;
+            if (c >= 10) return 4;
+            if (c >= 6) return 3;
+            if (c >= 3) return 2;
+            return 1;
+        }
+
         function updateGameHUD() {
             hudScore.textContent = `امتیاز: ${toFa(game.score)}`;
-            hudCombo.textContent = `کمبو ×${toFa(Math.max(1, game.combo))}`;
+            hudCombo.textContent = `کمبو ×${toFa(getComboMult(game.combo))}`;
+            hudWave.textContent = `موج ${toFa(game.wave)}`;
             hudBest.textContent = `رکورد: ${toFa(bestScore)}`;
             hudLives.textContent = '♥'.repeat(Math.max(0, game.lives)) + '♡'.repeat(Math.max(0, 3 - game.lives));
-            const pct = game.feverTime > 0 ? Math.min(100, (game.feverTime / 5.5) * 100) : Math.min(100, game.feverMeter * 100);
+            const pct = game.feverTime > 0 ? Math.min(100, (game.feverTime / 4.2) * 100) : Math.min(100, game.feverMeter * 100);
             feverFillEl.style.width = `${pct}%`;
             feverLabelEl.textContent = game.feverTime > 0 ? 'تب شیرین فعال!' : 'تب شیرین';
         }
@@ -2117,11 +2130,11 @@
             const r = gameCanvas.getBoundingClientRect();
             game.w = r.width || 760; game.h = r.height || 418;
             game.state = 'playing';
-            game.score = 0; game.lives = 3; game.combo = 0; game.maxCombo = 0;
+            game.score = 0; game.lives = 3; game.combo = 0; game.maxCombo = 0; game.wave = 1; game.dodges = 0;
             game.totalCaught = 0; game.ordersDone = 0;
             game.feverMeter = 0; game.feverTime = 0; game.magnetTime = 0;
-            game.elapsed = 0; game.spawnTimer = 0.25; game.invuln = 0; game.shake = 0;
-            game.hitstop = 0; game.tower = []; game.items = []; game.particles = []; game.puffs = []; game.popups = [];
+            game.elapsed = 0; game.spawnTimer = 0.22; game.invuln = 0; game.shake = 0;
+            game.hitstop = 0; game.tower = []; game.items = []; game.telegraphs = []; game.particles = []; game.puffs = []; game.popups = [];
             game.playerX = game.w / 2; game.targetX = game.w / 2;
             rollOrder();
             gameOverlay.classList.add('is-hidden');
@@ -2142,10 +2155,11 @@
             sfxGameOver(isNew);
 
             overlayTitle.textContent = isNew ? 'رکورد جدید!' : 'دور تموم شد';
-            overlayDesc.textContent = `${toFa(game.totalCaught)} اسکوپ گرفتی و ${toFa(game.ordersDone)} سفارش ویژه تکمیل کردی.`;
+            overlayDesc.textContent = `موج ${toFa(game.wave)} · ${toFa(game.totalCaught)} اسکوپ · ${toFa(game.dodges)} جاخالی`;
             overlayStats.innerHTML =
                 `<span class="hud-pill">امتیاز: ${toFa(game.score)}</span>` +
-                `<span class="hud-pill is-combo">بیشترین کمبو: ×${toFa(Math.max(1, game.maxCombo))}</span>`;
+                `<span class="hud-pill is-combo">بیشترین کمبو: ×${toFa(getComboMult(game.maxCombo))}</span>` +
+                `<span class="hud-pill is-wave">سفارش: ${toFa(game.ordersDone)}</span>`;
             playBtn.textContent = 'دوباره بازی کن';
             gameOverlay.classList.remove('is-hidden');
         }
@@ -2211,27 +2225,67 @@
             }
         }
 
+        function queueIceDrop(x, variant, speedBoost) {
+            const isGiant = variant === 'giant';
+            const isBounce = variant === 'bounce';
+            const baseVy = isGiant ? 285 : (isBounce ? 255 : 210 + Math.random() * 68);
+            const drift = isBounce ? (Math.random() > 0.5 ? 1 : -1) * (88 + Math.random() * 35) : 0;
+            const item = {
+                kind: 'ice',
+                variant,
+                x, y: -28,
+                vy: baseVy * speedBoost,
+                drift,
+                r: isGiant ? 27 : (isBounce ? 17 : 22),
+                wobble: Math.random() * 6,
+                dodged: false
+            };
+            // Brief fair warning marker at top awning before fast/heavy ice falls
+            if (isGiant || isBounce) {
+                game.telegraphs.push({ x, timer: 0.34, max: 0.34, item });
+            } else {
+                game.items.push(item);
+            }
+        }
+
         function spawnItem() {
             const roll = Math.random();
-            const speedBoost = 1 + Math.min(1.05, game.elapsed / 52);
-            const x = 44 + Math.random() * Math.max(80, game.w - 88);
+            const feverOn = game.feverTime > 0;
+            const speedBoost = 1 + Math.min(1.2, game.elapsed / 36);
+            const safeW = Math.max(80, game.w - 88);
+            const x = 44 + Math.random() * safeW;
 
-            if (roll < 0.21 && game.elapsed > 1.4 && game.feverTime <= 0) {
-                const fast = game.elapsed > 14 && Math.random() < 0.35;
-                game.items.push({
-                    kind: 'ice', x, y: -28,
-                    vy: (fast ? 215 : 152 + Math.random() * 58) * speedBoost,
-                    drift: fast ? (Math.random() > 0.5 ? 1 : -1) * 52 : 0,
-                    r: fast ? 18 : 22, wobble: Math.random() * 6
-                });
-            } else if (roll < 0.255 && game.elapsed > 4) {
-                game.items.push({ kind: 'magnet', x, y: -26, vy: 132 * speedBoost, r: 19, wobble: Math.random() * 6 });
-            } else if (roll < 0.295 && game.lives < 3) {
-                game.items.push({ kind: 'heart', x, y: -26, vy: 130 * speedBoost, r: 18, wobble: Math.random() * 6 });
+            // Aggressive escalating ice frequency (even during Fever at a lower rate!)
+            const iceChance = feverOn
+                ? 0.16
+                : Math.min(0.49, 0.33 + (game.wave - 1) * 0.045);
+
+            if (roll < iceChance && game.elapsed > 0.5) {
+                let variant = 'normal';
+                const vr = Math.random();
+                if (game.wave >= 3 && vr < 0.22) variant = 'giant';
+                else if (game.wave >= 2 && vr < 0.48) variant = 'bounce';
+                queueIceDrop(x, variant, speedBoost);
+
+                // Wave 2+: occasional tricky pair (ice + tempting scoop or double ice with fair gap!)
+                if (!feverOn && game.wave >= 2 && Math.random() < Math.min(0.42, 0.16 + game.wave * 0.055)) {
+                    const offset = (Math.random() > 0.5 ? 1 : -1) * (105 + Math.random() * 75);
+                    const x2 = Math.max(44, Math.min(game.w - 44, x + offset));
+                    if (Math.random() < 0.45) {
+                        queueIceDrop(x2, 'normal', speedBoost * 0.96);
+                    } else {
+                        const s = SCOOP_TYPES[Math.floor(Math.random() * 3)];
+                        game.items.push({ ...s, x: x2, y: -32, vy: 205 * speedBoost, drift: 0, r: 21, wobble: Math.random() * 6 });
+                    }
+                }
+            } else if (roll < iceChance + 0.036 && game.elapsed > 5) {
+                game.items.push({ kind: 'magnet', x, y: -26, vy: 185 * speedBoost, r: 19, wobble: Math.random() * 6 });
+            } else if (roll < iceChance + 0.068 && game.lives < 3) {
+                game.items.push({ kind: 'heart', x, y: -26, vy: 175 * speedBoost, r: 18, wobble: Math.random() * 6 });
             } else {
                 const sr = Math.random();
-                const s = sr < 0.11 ? SCOOP_TYPES[3] : (sr < 0.38 ? SCOOP_TYPES[1] : (sr < 0.65 ? SCOOP_TYPES[2] : SCOOP_TYPES[0]));
-                game.items.push({ ...s, x, y: -28, vy: (145 + Math.random() * 65) * speedBoost, drift: 0, r: s.kind === 'golden' ? 23 : 21, wobble: Math.random() * 6 });
+                const s = sr < 0.08 ? SCOOP_TYPES[3] : (sr < 0.36 ? SCOOP_TYPES[1] : (sr < 0.64 ? SCOOP_TYPES[2] : SCOOP_TYPES[0]));
+                game.items.push({ ...s, x, y: -28, vy: (195 + Math.random() * 70) * speedBoost, drift: 0, r: s.kind === 'golden' ? 23 : 21, wobble: Math.random() * 6 });
             }
         }
 
@@ -2359,33 +2413,68 @@
                     });
                 }
 
-                // Spawn items faster during Sugar Fever!
+                // Escalating waves every 12 seconds!
+                const nextWave = 1 + Math.floor(game.elapsed / 12);
+                if (nextWave > game.wave) {
+                    game.wave = nextWave;
+                    sfxFever();
+                    game.popups.push({ x: w / 2, y: h * 0.32, text: `موج ${toFa(game.wave)}!`, color: '#195f87', life: 1.35 });
+                    updateGameHUD();
+                }
+
+                // Resolve warning telegraphs into dropping ice!
+                for (let i = game.telegraphs.length - 1; i >= 0; i--) {
+                    const tg = game.telegraphs[i];
+                    tg.timer -= dt;
+                    if (tg.timer <= 0) {
+                        game.items.push(tg.item);
+                        game.telegraphs.splice(i, 1);
+                    }
+                }
+
+                // Spawn items faster as waves ramp up
                 game.spawnTimer -= dt;
                 if (game.spawnTimer <= 0) {
                     spawnItem();
-                    const basePace = Math.max(0.36, 0.88 - game.elapsed * 0.008);
-                    game.spawnTimer = (feverOn ? basePace * 0.58 : basePace) * (0.78 + Math.random() * 0.45);
+                    const basePace = Math.max(0.26, 0.68 - game.elapsed * 0.01);
+                    game.spawnTimer = (feverOn ? basePace * 0.62 : basePace) * (0.76 + Math.random() * 0.42);
                 }
 
                 const catcherY = floorY - 78;
                 for (let i = game.items.length - 1; i >= 0; i--) {
                     const it = game.items[i];
                     it.y += it.vy * dt;
-                    it.x += ((it.drift || 0) + Math.sin(sec * 3 + it.wobble) * 14) * dt;
-                    if (it.x < 24 || it.x > w - 24) it.drift = -(it.drift || 0);
+                    it.x += ((it.drift || 0) + (it.variant === 'giant' ? 0 : Math.sin(sec * 3.4 + it.wobble) * 16)) * dt;
+                    if (it.x < 24 || it.x > w - 24) {
+                        it.x = Math.max(24, Math.min(w - 24, it.x));
+                        it.drift = -(it.drift || 0);
+                    }
+
+                    // Close-call dodge bonus (+5) when narrowly slipping past ice!
+                    if (it.kind === 'ice' && !it.dodged && it.y > catcherY + 46) {
+                        it.dodged = true;
+                        const near = Math.abs(it.x - game.playerX) < (44 + it.r + 36);
+                        if (near && game.invuln <= 0) {
+                            game.dodges += 1;
+                            game.score += 5;
+                            sfxPop();
+                            game.popups.push({ x: it.x, y: catcherY - 12, text: 'جاخالی +۵', color: '#1b628a', life: 0.9 });
+                            updateGameHUD();
+                        }
+                    }
 
                     // Heart magnet gently pulls nearby good scoops!
                     if (game.magnetTime > 0 && it.kind !== 'ice' && it.y > 40 && it.y < catcherY + 10) {
                         const dxm = game.playerX - it.x;
                         const dym = catcherY - it.y;
                         const dm = Math.hypot(dxm, dym);
-                        if (dm < 190 && dm > 1) {
-                            it.x += (dxm / dm) * 290 * dt;
-                            it.y += (dym / dm) * 160 * dt;
+                        if (dm < 175 && dm > 1) {
+                            it.x += (dxm / dm) * 285 * dt;
+                            it.y += (dym / dm) * 155 * dt;
                         }
                     }
 
-                    const hitX = Math.abs(it.x - game.playerX) < (44 + it.r * 0.6);
+                    const hitX = Math.abs(it.x - game.playerX) < (42 + it.r * 0.58);
                     const hitY = it.y + it.r > catcherY - 14 && it.y - it.r < catcherY + 42;
 
                     if (hitX && hitY) {
@@ -2393,15 +2482,15 @@
                             if (game.invuln <= 0) {
                                 game.lives -= 1;
                                 game.combo = 0;
-                                game.invuln = 1.15;
-                                game.shake = 1.05;
-                                game.hitstop = 0.045;
+                                game.invuln = 0.78;
+                                game.shake = it.variant === 'giant' ? 1.4 : 1.05;
+                                game.hitstop = 0.05;
                                 sfxBonk();
-                                spawnBurst(it.x, it.y, ['#8dd5f5', '#ffffff', '#6eb8e0'], 14);
-                                game.popups.push({ x: it.x, y: catcherY - 24, text: 'اخ!', color: '#2b78b8', life: 1 });
+                                spawnBurst(it.x, it.y, ['#8dd5f5', '#ffffff', '#4aa8e0'], it.variant === 'giant' ? 20 : 14);
+                                game.popups.push({ x: it.x, y: catcherY - 24, text: 'اخ!', color: '#1b628a', life: 1 });
                                 if (game.tower.length > 0) game.tower.pop();
                                 updateGameHUD();
-                                if (game.lives <= 0) finishGame();
+                                if (game.lives <= 0) { finishGame(); break; }
                             }
                         } else if (it.kind === 'heart') {
                             game.lives = Math.min(3, game.lives + 1);
@@ -2411,7 +2500,7 @@
                             game.popups.push({ x: it.x, y: catcherY - 26, text: '+۱ ♥', color: '#e0487e', life: 1 });
                             updateGameHUD();
                         } else if (it.kind === 'magnet') {
-                            game.magnetTime = 5.5;
+                            game.magnetTime = 4.2;
                             sfxFever();
                             spawnBurst(it.x, it.y, ['#ff9de2', '#ff79a8', '#ffffff'], 16);
                             game.popups.push({ x: it.x, y: catcherY - 26, text: 'آهنربا!', color: '#d94d99', life: 1 });
@@ -2419,20 +2508,20 @@
                             game.combo += 1;
                             game.totalCaught += 1;
                             if (game.combo > game.maxCombo) game.maxCombo = game.combo;
-                            const mult = game.combo >= 6 ? 3 : (game.combo >= 3 ? 2 : 1);
+                            const mult = getComboMult(game.combo);
                             const gain = it.pts * mult * (feverOn ? 2 : 1);
                             game.score += gain;
                             game.catchSquash = 1;
 
                             if (it.kind === 'golden') {
-                                game.feverTime = 5.5;
+                                game.feverTime = 4.2;
                                 game.hitstop = 0.032;
                                 sfxFever();
                             } else {
                                 if (!feverOn) {
-                                    game.feverMeter = Math.min(1, game.feverMeter + 0.125);
+                                    game.feverMeter = Math.min(1, game.feverMeter + 0.11);
                                     if (game.feverMeter >= 1) {
-                                        game.feverTime = 5.5;
+                                        game.feverTime = 4.2;
                                         sfxFever();
                                         game.popups.push({ x: w / 2, y: h * 0.34, text: 'تب شیرین!', color: '#e05c89', life: 1.3 });
                                     }
@@ -2451,7 +2540,7 @@
                                     sfxOrderComplete();
                                     spawnBurst(game.playerX, catcherY - 30, ['#ffe066', '#ff8fb1', '#8ad9a4', '#ffffff'], 22);
                                     game.popups.push({ x: game.playerX, y: catcherY - 62, text: 'سفارش +۵۰!', color: '#0f7653', life: 1.25 });
-                                    setTimeout(() => { if (game.state === 'playing') rollOrder(); }, 320);
+                                    setTimeout(() => { if (game.state === 'playing') rollOrder(); }, 300);
                                 }
                             }
 
@@ -2468,7 +2557,17 @@
                         game.items.splice(i, 1);
                         continue;
                     }
-                    if (it.y > h + 40) game.items.splice(i, 1);
+                    // Missing a regular scoop breaks your combo streak!
+                    if (it.y > floorY + 8) {
+                        if (it.kind !== 'ice' && it.kind !== 'heart' && it.kind !== 'magnet') {
+                            if (game.combo > 0) {
+                                game.combo = 0;
+                                updateGameHUD();
+                            }
+                            game.puffs.push({ x: it.x, y: floorY, r: 8, life: 0.75 });
+                        }
+                        game.items.splice(i, 1);
+                    }
                 }
             } else if (game.state === 'idle') {
                 game.playerX = w / 2 + (motionPaused ? 0 : Math.sin(sec * 1.15) * Math.min(180, w * 0.25));
@@ -2483,12 +2582,35 @@
                 }
             }
 
+            // Top awning ice warning telegraphs (!)
+            for (const tg of game.telegraphs) {
+                const pulse = 0.65 + Math.sin(sec * 36) * 0.35;
+                ctx.save();
+                ctx.globalAlpha = pulse;
+                ctx.fillStyle = tg.item.variant === 'giant' ? '#e6f5ff' : '#d8f1ff';
+                ctx.strokeStyle = '#3b9cd9';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(tg.x, 42, tg.item.variant === 'giant' ? 14 : 11, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#1b5f87';
+                ctx.font = '800 15px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('!', tg.x, 43);
+                // Faint vertical guide line
+                ctx.setLineDash([5, 6]);
+                ctx.strokeStyle = 'rgba(72, 166, 224, 0.35)';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(tg.x, 56); ctx.lineTo(tg.x, floorY); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+            }
+
             // Counter landing shadows for readability & fairness!
             for (const it of game.items) {
                 const ratio = Math.max(0.25, Math.min(1, (it.y + 30) / floorY));
                 ctx.beginPath();
                 ctx.ellipse(it.x, floorY + 5, 16 * ratio, 3.8 * ratio, 0, 0, Math.PI * 2);
-                ctx.fillStyle = it.kind === 'ice' ? 'rgba(90, 175, 224, 0.24)' : 'rgba(220, 130, 162, 0.2)';
+                ctx.fillStyle = it.kind === 'ice' ? 'rgba(90, 175, 224, 0.28)' : 'rgba(220, 130, 162, 0.2)';
                 ctx.fill();
             }
 
@@ -2497,18 +2619,26 @@
                 ctx.save();
                 ctx.translate(it.x, it.y);
                 if (it.kind === 'ice') {
-                    ctx.rotate(Math.sin(sec * 4.5 + it.wobble) * 0.14);
-                    ctx.beginPath(); ctx.roundRect(-it.r, -it.r, it.r * 2, it.r * 2, 10);
-                    ctx.fillStyle = '#a8e4fc'; ctx.fill();
+                    const giant = it.variant === 'giant';
+                    const bounce = it.variant === 'bounce';
+                    ctx.rotate(Math.sin(sec * (bounce ? 8 : 4.5) + it.wobble) * (bounce ? 0.22 : 0.14));
+                    ctx.beginPath(); ctx.roundRect(-it.r, -it.r, it.r * 2, it.r * 2, giant ? 12 : 9);
+                    ctx.fillStyle = giant ? '#7acdf7' : (bounce ? '#b6ebff' : '#a0e0fc');
+                    ctx.fill();
                     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+                    ctx.strokeStyle = giant ? 'rgba(30, 91, 122, 0.45)' : 'rgba(56, 148, 198, 0.35)';
+                    ctx.lineWidth = 1.6; ctx.stroke();
                     ctx.fillStyle = 'rgba(255,255,255,0.6)';
-                    ctx.beginPath(); ctx.roundRect(-it.r + 6, -it.r + 5, 8, 14, 4); ctx.fill();
-                    // Angry cute puff face
+                    ctx.beginPath(); ctx.roundRect(-it.r + 6, -it.r + 5, 8, giant ? 18 : 13, 4); ctx.fill();
+                    // Angry cute puff face scaled by size
+                    const fs = giant ? 1.25 : (bounce ? 0.85 : 1);
+                    ctx.save(); ctx.scale(fs, fs);
                     ctx.strokeStyle = '#1e5b7a'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
                     ctx.beginPath(); ctx.moveTo(-10, -5); ctx.lineTo(-3, -1); ctx.moveTo(10, -5); ctx.lineTo(3, -1); ctx.stroke();
                     ctx.fillStyle = '#1e5b7a';
                     ctx.beginPath(); ctx.arc(-6, 3, 2.5, 0, Math.PI * 2); ctx.arc(6, 3, 2.5, 0, Math.PI * 2); ctx.fill();
                     ctx.beginPath(); ctx.moveTo(-5, 11); ctx.quadraticCurveTo(0, 7, 5, 11); ctx.stroke();
+                    ctx.restore();
                 } else if (it.kind === 'heart') {
                     drawMiniHeart(ctx, 0, 4, 19, '#ff6d9a');
                     drawSparkle(ctx, -6, -8, 5, '#ffffff');
