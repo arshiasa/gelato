@@ -483,6 +483,7 @@
         }
         .mini-tool:hover { transform: translateY(-1px); background: #f7fbff; }
         .mini-tool.is-spin { background: linear-gradient(180deg, #ffa8c4 0%, #ff7fa8 100%); color: #fff; box-shadow: 0 4px 0 #d95a86; }
+        .mini-tool:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
         /* ── Dress-Up Studio Card ── */
         .dress-card {
@@ -781,7 +782,7 @@
                 </div>
             </section>
 
-            <!-- Game 2: Figure Skating Star & Spin Game -->
+            <!-- Game 2: Clean 3-Routine Choreography Figure Skate -->
             <section id="skate-game" class="cushion-card skate-card" aria-label="بازی پاتیناژ پشن‌کوچولو">
                 <div class="washi washi-mint"></div>
 
@@ -789,21 +790,20 @@
                     <div>
                         <h3 class="sec-title font-display">
                             <span>پاتیناژ پشن‌کوچولو</span>
-                            <span class="font-hand" style="font-size:1.18rem; color:#1c9c78;">20s Show Rush</span>
+                            <span class="font-hand" style="font-size:1.18rem; color:#1c9c78;">Figure Skate</span>
                         </h3>
-                        <p class="sec-sub">۲۰ ثانیه نمایش سریع: خط ستاره‌ها رو جمع کن، توی حلقه بچرخ و مدال الماس بگیر.</p>
+                        <p class="sec-sub">به ترتیب از ۱ تا ۴ سر بخور؛ بعد داخل حلقه فقط یک بار Space یا «چرخش!» بزن.</p>
                     </div>
                     <div class="game-hud tabular">
+                        <span class="hud-pill is-wave" id="sk-round">دور ۱/۳</span>
                         <span class="hud-pill" id="sk-score">امتیاز: ۰</span>
-                        <span class="hud-pill is-combo" id="sk-combo">کمبو ×۱</span>
-                        <span class="hud-pill is-wave" id="sk-time">۲۰ ثانیه</span>
-                        <span class="hud-pill" id="sk-spins">چرخش: ۰</span>
+                        <span class="hud-pill is-combo" id="sk-time">۰.۰ ث</span>
                         <span class="hud-pill is-best" id="sk-best">رکورد: ۰</span>
                     </div>
                 </div>
 
                 <div class="medal-strip">
-                    <span class="medal-label" id="sk-medal-label">هدف بعدی: برنز (۱۵۰)</span>
+                    <span class="medal-label" id="sk-status-label">هدف: نقطهٔ ۱</span>
                     <div class="medal-track" aria-hidden="true"><div id="sk-medal-fill" class="medal-fill"></div></div>
                 </div>
 
@@ -811,8 +811,8 @@
                     <canvas id="skate-canvas" class="light-lock" aria-label="پیست پاتیناژ پشن‌کوچولو"></canvas>
                     <div id="skate-overlay" class="game-overlay">
                         <div class="overlay-bubble">
-                            <h4 id="sk-overlay-title" class="overlay-title font-display">۲۰ ثانیه نمایش!</h4>
-                            <p id="sk-overlay-desc" class="overlay-desc">بکش تا تند سر بخوری. Space یا ضربه: چرخش و پرش.</p>
+                            <h4 id="sk-overlay-title" class="overlay-title font-display">۳ دور نمایش</h4>
+                            <p id="sk-overlay-desc" class="overlay-desc">۱ → ۲ → ۳ → ۴ رو به ترتیب رد کن و داخل حلقه بچرخ.</p>
                             <div id="sk-overlay-stats" class="overlay-stats"></div>
                             <button type="button" id="skate-play-btn" class="play-btn is-ice">شروع پاتیناژ</button>
                         </div>
@@ -821,14 +821,12 @@
 
                 <div class="game-bar">
                     <div class="legend-row">
-                        <span class="legend-item"><span class="legend-dot" style="background:#ffd447;"></span>ستاره/خط</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#ff8fb1;"></span>حلقه (+۸۰ عالی)</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#fff0a6;"></span>نور (×۲)</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#6ee7b7;"></span>سرعت</span>
-                        <span class="legend-item"><span class="legend-dot" style="background:#9adcf9;"></span>برف (بزن!)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#ffd447;"></span>نقطهٔ بعدی (۱ تا ۴)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#ff8fb1;"></span>حلقه چرخش (وقتی روشن شد)</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#9adcf9;"></span>گوی برف (جاخالی بده)</span>
                     </div>
                     <div class="game-tools">
-                        <button type="button" id="spin-btn" class="mini-tool is-spin">چرخش / شتاب!</button>
+                        <button type="button" id="spin-btn" class="mini-tool" disabled>چرخش!</button>
                         <button type="button" id="skate-pause-btn" class="mini-tool" hidden>مکث</button>
                     </div>
                 </div>
@@ -2205,7 +2203,7 @@
             }
         }
 
-        // ── GAME 2: Figure Skating Star & Spin Game ──
+        // ── GAME 2: Clean 3-Routine Choreography Figure Skate (zero spam!) ──
         const skateCanvas = document.getElementById('skate-canvas');
         const skateOverlay = document.getElementById('skate-overlay');
         const skTitle = document.getElementById('sk-overlay-title');
@@ -2214,27 +2212,15 @@
         const skPlayBtn = document.getElementById('skate-play-btn');
         const skPauseBtn = document.getElementById('skate-pause-btn');
         const spinBtn = document.getElementById('spin-btn');
+        const skRoundEl = document.getElementById('sk-round');
         const skScoreEl = document.getElementById('sk-score');
-        const skComboEl = document.getElementById('sk-combo');
         const skTimeEl = document.getElementById('sk-time');
-        const skSpinsEl = document.getElementById('sk-spins');
         const skBestEl = document.getElementById('sk-best');
-        const skMedalLabelEl = document.getElementById('sk-medal-label');
+        const skStatusEl = document.getElementById('sk-status-label');
         const skMedalFillEl = document.getElementById('sk-medal-fill');
 
-        const SKATE_DURATION = 20;
         let bestSkate = Number(localStorage.getItem(BEST_SKATE_KEY) || 0);
         skBestEl.textContent = `رکورد: ${toFa(bestSkate)}`;
-
-        const skate = {
-            state: 'idle', w: 760, h: 372,
-            x: 380, y: 186, vx: 0, vy: 0, tx: 380, ty: 186, pointerActive: false,
-            score: 0, timeLeft: SKATE_DURATION, spins: 0, perfects: 0, arcsDone: 0, combo: 0, maxCombo: 0,
-            spinTimer: 0, spinCooldown: 0, slowTimer: 0, turboTimer: 0, shake: 0, elapsed: 0, lastSecTick: SKATE_DURATION,
-            hype: 0, spotX: 380, spotY: 186, spotPhase: 0, inSpot: false, rushAnnounced: false,
-            ribbonId: 0, ribbonLeft: {},
-            stars: [], clocks: [], rings: [], puffs: [], trails: [], petals: [], particles: [], popups: [], keys: {}
-        };
 
         const SPECTATORS = [
             { color: '#ffc2d8', hat: '#fff0a6' },
@@ -2245,76 +2231,59 @@
             { color: '#ffc8dd', hat: '#b8e8ff' }
         ];
 
-        function skateComboMult(c) { return c >= 10 ? 4 : (c >= 6 ? 3 : (c >= 3 ? 2 : 1)); }
-        function getSkateRank(s) {
-            if (s >= 900) return 'مدال الماس!';
-            if (s >= 560) return 'مدال طلا!';
-            if (s >= 320) return 'مدال نقره!';
-            if (s >= 150) return 'مدال برنز!';
-            return 'شروع شیرین!';
-        }
+        const ROUTINES = [
+            {
+                name: 'موج',
+                pts: [[0.18, 0.62], [0.36, 0.34], [0.56, 0.64], [0.76, 0.36]],
+                ring: [0.80, 0.62]
+            },
+            {
+                name: 'قلب',
+                pts: [[0.50, 0.72], [0.24, 0.42], [0.38, 0.28], [0.64, 0.28]],
+                ring: [0.74, 0.50]
+            },
+            {
+                name: 'الماس',
+                pts: [[0.50, 0.26], [0.22, 0.52], [0.50, 0.76], [0.78, 0.52]],
+                ring: [0.50, 0.52]
+            }
+        ];
 
-        function spawnChoreographyArc() {
+        const skate = {
+            state: 'idle', w: 760, h: 372,
+            x: 380, y: 186, vx: 0, vy: 0, tx: 380, ty: 186, pointerActive: false,
+            round: 0, step: 0, // step 0..3 = nodes 1..4, step 4 = finale spin ring!
+            score: 0, elapsed: 0, perfects: 0, bonks: 0,
+            ringPhase: 0, spinTimer: 0, whiffTimer: 0, slowTimer: 0, shake: 0,
+            roundPause: 0,
+            nodes: [], ring: null, puffs: [], trails: [], petals: [], particles: [], popup: null,
+            keys: {}
+        };
+
+        function loadRoutine(idx) {
+            const def = ROUTINES[idx];
             const w = skate.w, h = skate.h;
-            const rid = ++skate.ribbonId;
-            const cx = w * (0.26 + Math.random() * 0.48);
-            const cy = h * (0.32 + Math.random() * 0.36);
-            const rx = Math.min(130, w * 0.22);
-            const ry = Math.min(72, h * 0.2);
-            const pattern = Math.random() < 0.5 ? 'arc' : 'heart';
-
-            const pts = pattern === 'arc'
-                ? Array.from({ length: 4 }, (_, i) => {
-                    const a = Math.PI * (0.15 + i * 0.24) + (Math.random() < 0.5 ? 0 : Math.PI);
-                    return { x: Math.max(58, Math.min(w - 58, cx + Math.cos(a) * rx)), y: Math.max(58, Math.min(h - 48, cy + Math.sin(a) * ry)) };
-                })
-                : [[-48, -14], [-24, -36], [0, -18], [24, -36], [48, -14]].map(([dx, dy]) => ({
-                    x: Math.max(58, Math.min(w - 58, cx + dx)), y: Math.max(58, Math.min(h - 48, cy + dy + 16))
-                }));
-
-            skate.ribbonLeft[rid] = pts.length;
-            pts.forEach((p, idx) => {
-                skate.stars.push({ x: p.x, y: p.y, phase: idx * 0.7, rid, seq: idx });
-            });
-            if (skate.rings.length < 2) {
-                const last = pts[pts.length - 1];
-                skate.rings.push({
-                    x: Math.max(76, Math.min(w - 76, last.x + (last.x > w / 2 ? -72 : 72))),
-                    y: Math.max(66, Math.min(h - 56, last.y)),
-                    life: 6.2, max: 6.2
-                });
-            }
+            skate.round = idx;
+            skate.step = 0;
+            skate.ringPhase = 0;
+            skate.nodes = def.pts.map(([rx, ry], i) => ({ x: rx * w, y: ry * h, num: i + 1, done: false }));
+            skate.ring = { x: def.ring[0] * w, y: def.ring[1] * h };
+            // 2 calm, clearly predictable patrolling snowballs placed away from starting point
+            skate.puffs = idx === 0
+                ? [
+                    { bx: w * 0.46, by: h * 0.48, ax: w * 0.0, ay: h * 0.22, sp: 1.5, ph: 0.4, r: 19, x: w * 0.46, y: h * 0.48 },
+                    { bx: w * 0.66, by: h * 0.48, ax: w * 0.0, ay: h * 0.22, sp: 1.7, ph: 2.8, r: 19, x: w * 0.66, y: h * 0.48 }
+                  ]
+                : [
+                    { bx: w * 0.36, by: h * 0.50, ax: w * 0.08, ay: h * 0.18, sp: 1.75, ph: 0, r: 19, x: w * 0.36, y: h * 0.50 },
+                    { bx: w * 0.64, by: h * 0.50, ax: w * 0.08, ay: h * 0.18, sp: 1.9, ph: 3.1, r: 19, x: w * 0.64, y: h * 0.50 }
+                  ];
+            updateSkateHUD();
         }
 
-        function spawnSkateEntities() {
-            const padX = 64, padY = 58;
-            const rush = skate.timeLeft <= 5.2;
-            if (skate.stars.length < (rush ? 5 : 3)) spawnChoreographyArc();
-            if (skate.rings.length < (rush ? 2 : 1)) {
-                skate.rings.push({
-                    x: padX + 26 + Math.random() * Math.max(80, skate.w - padX * 2 - 52),
-                    y: padY + 18 + Math.random() * Math.max(80, skate.h - padY * 2 - 36),
-                    life: 6.0, max: 6.0
-                });
-            }
-            const targetPuffs = rush ? 4 : 3;
-            while (skate.puffs.length < targetPuffs) {
-                const a = Math.random() * Math.PI * 2;
-                const spd = 92 + Math.min(55, skate.elapsed * 2.6);
-                skate.puffs.push({
-                    x: padX + Math.random() * Math.max(80, skate.w - padX * 2),
-                    y: padY + Math.random() * Math.max(80, skate.h - padY * 2),
-                    vx: Math.cos(a) * spd, vy: Math.sin(a) * spd * 0.82, r: 18, stun: 0
-                });
-            }
-            // Turbo speed gem (+50 & 3.2s blazing skate boost!)
-            if (skate.clocks.length < 1 && Math.random() < (rush ? 0.035 : 0.018)) {
-                skate.clocks.push({
-                    x: padX + Math.random() * Math.max(80, skate.w - padX * 2),
-                    y: padY + Math.random() * Math.max(80, skate.h - padY * 2),
-                    life: 6.5, phase: Math.random() * 6
-                });
-            }
+        function setSkatePopup(x, y, text, color) {
+            // Single clean readable popup at a time (zero overlapping text soup!)
+            skate.popup = { x, y, text, color, life: 1.05 };
         }
 
         function throwCrowdPetals(count = 10) {
@@ -2322,150 +2291,112 @@
                 skate.petals.push({
                     x: 40 + Math.random() * (skate.w - 80),
                     y: Math.random() < 0.5 ? 24 : skate.h - 22,
-                    vx: (Math.random() - 0.5) * 55,
-                    vy: (Math.random() < 0.5 ? 1 : -1) * (35 + Math.random() * 40),
-                    life: 1.5 + Math.random() * 0.5,
+                    vx: (Math.random() - 0.5) * 45,
+                    vy: (Math.random() < 0.5 ? 1 : -1) * (28 + Math.random() * 34),
+                    life: 1.4,
                     color: i % 3 === 0 ? '#ff8fb1' : (i % 3 === 1 ? '#ffe066' : '#a8e8ce')
                 });
             }
         }
 
         function updateSkateHUD() {
-            const rush = skate.state === 'playing' && skate.timeLeft <= 5.2;
+            const totalDone = skate.round * 5 + Math.min(5, skate.step);
+            skRoundEl.textContent = `دور ${toFa(Math.min(3, skate.round + 1))}/۳`;
             skScoreEl.textContent = `امتیاز: ${toFa(skate.score)}`;
-            skComboEl.textContent = `کمبو ×${toFa(skateComboMult(skate.combo))}`;
-            skTimeEl.textContent = `${toFa(Math.ceil(skate.timeLeft))} ثانیه`;
-            skTimeEl.classList.toggle('is-rush', rush);
-            skSpinsEl.textContent = `چرخش: ${toFa(skate.spins)}`;
+            skTimeEl.textContent = `${toFa(skate.elapsed.toFixed(1))} ث`;
             skBestEl.textContent = `رکورد: ${toFa(bestSkate)}`;
+            skMedalFillEl.style.width = `${(totalDone / 15) * 100}%`;
 
-            const pct = Math.min(100, (skate.score / 900) * 100);
-            skMedalFillEl.style.width = `${pct}%`;
-            if (skate.score >= 900) skMedalLabelEl.textContent = 'مدال الماس باز شد!';
-            else if (skate.score >= 560) skMedalLabelEl.textContent = 'مدال طلا · هدف بعدی: الماس (۹۰۰)';
-            else if (skate.score >= 320) skMedalLabelEl.textContent = 'مدال نقره · هدف بعدی: طلا (۵۶۰)';
-            else if (skate.score >= 150) skMedalLabelEl.textContent = 'مدال برنز · هدف بعدی: نقره (۳۲۰)';
-            else skMedalLabelEl.textContent = 'هدف بعدی: برنز (۱۵۰)';
+            const readyToSpin = skate.state === 'playing' && skate.step === 4 && skate.ring && Math.hypot(skate.x - skate.ring.x, skate.y - skate.ring.y) < 58;
+            spinBtn.disabled = skate.state !== 'playing' || !readyToSpin;
+            spinBtn.classList.toggle('is-spin', readyToSpin);
+
+            if (skate.state !== 'playing') {
+                skStatusEl.textContent = 'هدف: نقطهٔ ۱';
+            } else if (skate.roundPause > 0) {
+                skStatusEl.textContent = 'عالی! دور بعدی...';
+            } else if (skate.step < 4) {
+                skStatusEl.textContent = `دور ${ROUTINES[skate.round].name} · برو روی نقطهٔ ${toFa(skate.step + 1)}`;
+            } else {
+                skStatusEl.textContent = readyToSpin ? 'وقتی حلقه طلایی شد Space بزن!' : 'حالا برو داخل حلقهٔ صورتی!';
+            }
         }
 
         function triggerSpin() {
-            if (skate.state !== 'playing' || skate.spinTimer > 0 || skate.spinCooldown > 0) return;
-            skate.spinTimer = 0.42;
-            skate.spinCooldown = 0.18;
-            sfxSpin();
+            if (skate.state !== 'playing' || skate.roundPause > 0 || skate.spinTimer > 0) return;
 
-            // Snappy dash lunge in current glide direction!
-            const mag = Math.hypot(skate.vx, skate.vy);
-            if (mag > 12) {
-                skate.vx += (skate.vx / mag) * 265;
-                skate.vy += (skate.vy / mag) * 265;
+            // Block whiff-spam with honest feedback and cooldown!
+            const inRing = skate.step === 4 && skate.ring && Math.hypot(skate.x - skate.ring.x, skate.y - skate.ring.y) < 62;
+            if (!inRing) {
+                if (skate.whiffTimer <= 0) {
+                    skate.whiffTimer = 0.85;
+                    skate.shake = 0.25;
+                    sfxPop();
+                    setSkatePopup(skate.x, skate.y - 36, skate.step < 4 ? `اول نقطهٔ ${toFa(skate.step + 1)}` : 'برو توی حلقه', '#8f5d6e');
+                }
+                return;
             }
+
+            // Single clean rhythm beat check!
+            // beatRing goes 1.0 -> 0.0 -> 1.0 smoothly; sweet spot when shrinking circle touches the rim
+            const rNorm = Math.abs(Math.sin(skate.ringPhase));
+            const isPerfect = rNorm < 0.34;
+            const pts = isPerfect ? 100 : 60;
+            skate.score += pts;
+            skate.step = 5;
+            skate.spinTimer = 0.55;
+            skate.roundPause = 0.65;
+
+            if (isPerfect) {
+                skate.perfects += 1;
+                sfxOrder();
+                throwCrowdPetals(16);
+                setSkatePopup(skate.ring.x, skate.ring.y - 40, `عالی! +${toFa(pts)}`, '#d93d7e');
+            } else {
+                sfxCatch(4, true);
+                throwCrowdPetals(8);
+                setSkatePopup(skate.ring.x, skate.ring.y - 40, `خوب! +${toFa(pts)}`, '#0f7653');
+            }
+
             for (let i = 0; i < 16; i++) {
                 const a = (Math.PI * 2 * i) / 16;
-                skate.particles.push({ x: skate.x, y: skate.y, vx: Math.cos(a) * 125, vy: Math.sin(a) * 95, r: 6.5, color: i % 2 === 0 ? '#ff85b3' : '#7ad6ff', life: 1 });
+                skate.particles.push({ x: skate.ring.x, y: skate.ring.y, vx: Math.cos(a) * 105, vy: Math.sin(a) * 80, r: 6.5, color: i % 2 === 0 ? '#ff85b3' : '#ffd84d', life: 1 });
             }
-
-            // Wide joyful spin-sweep star grab!
-            for (let i = skate.stars.length - 1; i >= 0; i--) {
-                const st = skate.stars[i];
-                if (Math.hypot(skate.x - st.x, skate.y - st.y) < 74) {
-                    collectSkateStar(st, i);
-                }
-            }
-
-            // Parry nearby snowballs hard for bonus points!
-            for (const pf of skate.puffs) {
-                const dx = pf.x - skate.x, dy = pf.y - skate.y, dist = Math.hypot(dx, dy);
-                if (dist < 82 && dist > 1) {
-                    pf.vx = (dx / dist) * 240; pf.vy = (dy / dist) * 195; pf.stun = 0.85;
-                    skate.score += 40; skate.combo += 1; if (skate.combo > skate.maxCombo) skate.maxCombo = skate.combo;
-                    skate.shake = 0.45;
-                    skate.popups.push({ x: pf.x, y: pf.y - 24, text: 'بنگ! +۴۰', color: '#1b628a', life: 0.95 });
-                    sfxCatch(skate.combo, true); updateSkateHUD();
-                }
-            }
-
-            // Timed Spin Ring judgement (No time bloat — big score & hype!)
-            for (let i = skate.rings.length - 1; i >= 0; i--) {
-                const rg = skate.rings[i];
-                if (Math.hypot(skate.x - rg.x, skate.y - rg.y) < 66) {
-                    const beat = 0.5 + 0.5 * Math.sin((skate.elapsed * 4.2) + rg.max);
-                    const isPerfect = beat > 0.56;
-                    skate.spins += 1; skate.combo += 1; if (skate.combo > skate.maxCombo) skate.maxCombo = skate.combo;
-                    const rushMult = skate.timeLeft <= 5.2 ? 2 : 1;
-                    const spotMult = skate.inSpot ? 2 : 1;
-                    const basePts = isPerfect ? 80 : 45;
-                    const pts = basePts * skateComboMult(skate.combo) * spotMult * rushMult;
-                    skate.score += pts;
-                    skate.hype = Math.min(1, skate.hype + (isPerfect ? 0.4 : 0.24));
-                    if (isPerfect) {
-                        skate.perfects += 1;
-                        skate.shake = 0.35;
-                        throwCrowdPetals(16);
-                        sfxOrder();
-                        skate.popups.push({ x: skate.x, y: skate.y - 46, text: `عالی! +${toFa(pts)}`, color: '#d93d7e', life: 1.25 });
-                    } else {
-                        sfxCatch(skate.combo, true);
-                        throwCrowdPetals(7);
-                        skate.popups.push({ x: skate.x, y: skate.y - 42, text: `چرخش +${toFa(pts)}`, color: '#1c8c72', life: 1.1 });
-                    }
-                    skate.rings.splice(i, 1);
-                    updateSkateHUD();
-                    break;
-                }
-            }
-        }
-
-        function collectSkateStar(st, index) {
-            skate.combo += 1; if (skate.combo > skate.maxCombo) skate.maxCombo = skate.combo;
-            const rushMult = skate.timeLeft <= 5.2 ? 2 : 1;
-            const mult = skateComboMult(skate.combo) * (skate.inSpot ? 2 : 1) * rushMult;
-            const pts = 12 * mult;
-            skate.score += pts; skate.hype = Math.min(1, skate.hype + 0.09);
-            sfxCatch(skate.combo, skate.inSpot || rushMult > 1);
-            skate.popups.push({ x: st.x, y: st.y - 16, text: `+${toFa(pts)}`, color: skate.inSpot ? '#c47b00' : '#d97706', life: 0.85 });
-            if (st.rid && skate.ribbonLeft[st.rid] !== undefined) {
-                skate.ribbonLeft[st.rid] -= 1;
-                if (skate.ribbonLeft[st.rid] <= 0) {
-                    skate.arcsDone += 1; skate.score += 60 * rushMult; sfxOrder(); throwCrowdPetals(12);
-                    skate.popups.push({ x: skate.x, y: skate.y - 42, text: `خط کامل +${toFa(60 * rushMult)}!`, color: '#0f7653', life: 1.2 });
-                }
-            }
-            skate.stars.splice(index, 1);
             updateSkateHUD();
         }
 
         function startSkate() {
             ensureAudio();
             const r = skateCanvas.getBoundingClientRect(); skate.w = r.width || 760; skate.h = r.height || 372;
-            skate.state = 'playing'; skate.x = skate.w / 2; skate.y = skate.h / 2; skate.vx = 0; skate.vy = 0;
-            skate.tx = skate.x; skate.ty = skate.y; skate.score = 0; skate.timeLeft = SKATE_DURATION; skate.spins = 0;
-            skate.perfects = 0; skate.arcsDone = 0; skate.combo = 0; skate.maxCombo = 0; skate.lastSecTick = SKATE_DURATION;
-            skate.spinTimer = 0; skate.spinCooldown = 0; skate.slowTimer = 0; skate.turboTimer = 0; skate.shake = 0;
-            skate.elapsed = 0; skate.hype = 0; skate.rushAnnounced = false;
-            skate.stars = []; skate.clocks = []; skate.rings = []; skate.puffs = []; skate.trails = []; skate.petals = []; skate.particles = []; skate.popups = [];
-            skate.ribbonLeft = {};
-            spawnSkateEntities(); skateOverlay.classList.add('is-hidden'); skPauseBtn.hidden = false; skPauseBtn.textContent = 'مکث';
-            updateSkateHUD(); sfxSpin();
+            skate.state = 'playing'; skate.score = 0; skate.elapsed = 0; skate.perfects = 0; skate.bonks = 0;
+            skate.spinTimer = 0; skate.whiffTimer = 0; skate.slowTimer = 0; skate.roundPause = 0; skate.shake = 0;
+            skate.pointerActive = false; skate.trails = []; skate.petals = []; skate.particles = []; skate.popup = null;
+            skate.x = skate.w * 0.14; skate.y = skate.h * 0.62; skate.tx = skate.x; skate.ty = skate.y; skate.vx = 0; skate.vy = 0;
+            loadRoutine(0);
+            skateOverlay.classList.add('is-hidden'); skPauseBtn.hidden = false; skPauseBtn.textContent = 'مکث';
+            sfxPop();
         }
 
         function finishSkate() {
             skate.state = 'over'; skPauseBtn.hidden = true;
-            skTimeEl.classList.remove('is-rush');
+            // Clean speed bonus (under 18s gets bigger bonus!)
+            const speedBonus = Math.max(0, Math.round((30 - skate.elapsed) * 12));
+            skate.score += speedBonus;
             const isNew = skate.score > bestSkate;
             if (isNew) { bestSkate = skate.score; try { localStorage.setItem(BEST_SKATE_KEY, String(bestSkate)); } catch {} }
-            throwCrowdPetals(24);
-            updateSkateHUD(); sfxGameOver(isNew);
-            const rank = getSkateRank(skate.score);
-            skTitle.textContent = isNew ? `رکورد جدید! ${rank}` : rank;
-            skDesc.textContent = `${toFa(skate.spins)} چرخش · ${toFa(skate.perfects)} عالی · ${toFa(skate.arcsDone)} خط کامل`;
-            skStats.innerHTML = `<span class="hud-pill">امتیاز: ${toFa(skate.score)}</span><span class="hud-pill is-combo">کمبو: ×${toFa(skateComboMult(skate.maxCombo))}</span>`;
-            skPlayBtn.textContent = 'یه دور دیگه!'; skateOverlay.classList.remove('is-hidden');
+            updateSkateHUD(); sfxGameOver(isNew); throwCrowdPetals(22);
+
+            const medal = (skate.perfects >= 2 && skate.bonks === 0) ? 'مدال طلا!' : (skate.perfects >= 1 ? 'مدال نقره!' : 'مدال برنز!');
+            skTitle.textContent = isNew ? `رکورد جدید! ${medal}` : medal;
+            skDesc.textContent = `زمان: ${toFa(skate.elapsed.toFixed(1))} ث · عالی: ${toFa(skate.perfects)}/۳ · برخورد: ${toFa(skate.bonks)}`;
+            skStats.innerHTML = `<span class="hud-pill">امتیاز: ${toFa(skate.score)}</span><span class="hud-pill is-best">سرعت: +${toFa(speedBonus)}</span>`;
+            skPlayBtn.textContent = 'دوباره برقصیم'; skateOverlay.classList.remove('is-hidden');
         }
+
         function toggleSkatePause() {
             if (skate.state === 'playing') {
                 skate.state = 'paused'; skPauseBtn.textContent = 'ادامه';
-                skTitle.textContent = 'مکث'; skDesc.textContent = 'پشن‌کوچولو روی یخ منتظرته.';
+                skTitle.textContent = 'مکث'; skDesc.textContent = `دور ${toFa(skate.round + 1)}/۳ · ${toFa(skate.elapsed.toFixed(1))} ث`;
                 skStats.innerHTML = `<span class="hud-pill">امتیاز: ${toFa(skate.score)}</span>`;
                 skPlayBtn.textContent = 'ادامه'; skateOverlay.classList.remove('is-hidden');
             } else if (skate.state === 'paused') {
@@ -2482,162 +2413,120 @@
         });
         skateCanvas.addEventListener('pointerdown', (e) => {
             if (skate.state !== 'playing') return;
-            const r = skateCanvas.getBoundingClientRect(); skate.tx = e.clientX - r.left; skate.ty = e.clientY - r.top; skate.pointerActive = true;
-            triggerSpin();
+            const r = skateCanvas.getBoundingClientRect();
+            const px = e.clientX - r.left, py = e.clientY - r.top;
+            skate.tx = px; skate.ty = py; skate.pointerActive = true;
+            // Only spin on tap when the finale ring is lit and you tapped inside it (never accidental drag-spam!)
+            if (skate.step === 4 && skate.ring && Math.hypot(skate.x - skate.ring.x, skate.y - skate.ring.y) < 62 && Math.hypot(px - skate.ring.x, py - skate.ring.y) < 76) {
+                triggerSpin();
+            }
         });
 
         function stepAndDrawSkate(dt, sec) {
             const rect = skateCanvas.getBoundingClientRect(); const w = rect.width || 760, h = rect.height || 372;
             skate.w = w; skate.h = h; const ctx = sizeCanvas(skateCanvas, w, h); ctx.clearRect(0, 0, w, h);
-            const rushOn = skate.state === 'playing' && skate.timeLeft <= 5.2;
 
             ctx.save();
             if (skate.shake > 0) {
-                ctx.translate((Math.random() - 0.5) * skate.shake * 12, (Math.random() - 0.5) * skate.shake * 10);
+                ctx.translate((Math.random() - 0.5) * skate.shake * 10, (Math.random() - 0.5) * skate.shake * 8);
                 skate.shake = Math.max(0, skate.shake - dt * 4);
             }
 
-            // Pastel oval figure-skating rink background (golden-pink shimmer during Finale Rush!)
+            // Clean calm pastel oval rink
             const rg = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * 0.6);
-            if (rushOn) {
-                rg.addColorStop(0, '#fffdf0'); rg.addColorStop(0.6, '#ffeaf4'); rg.addColorStop(1, '#d3efff');
-            } else {
-                rg.addColorStop(0, '#f7fcff'); rg.addColorStop(0.65, '#daf2ff'); rg.addColorStop(1, '#c2e6fb');
-            }
+            rg.addColorStop(0, '#f9fdff'); rg.addColorStop(0.65, '#ddf3ff'); rg.addColorStop(1, '#c6e8fc');
             ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
-            ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 8;
+            ctx.strokeStyle = 'rgba(255,255,255,0.88)'; ctx.lineWidth = 8;
             ctx.beginPath(); ctx.ellipse(w / 2, h / 2, w * 0.46, h * 0.41, 0, 0, Math.PI * 2); ctx.stroke();
-            ctx.strokeStyle = rushOn ? 'rgba(255, 168, 76, 0.52)' : 'rgba(255, 160, 198, 0.34)'; ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(255, 168, 204, 0.3)'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.ellipse(w / 2, h / 2, w * 0.25, h * 0.22, 0, 0, Math.PI * 2); ctx.stroke();
 
-            // Moving golden-pink Show Spotlight (2x points inside!)
-            const spotR = rushOn ? 88 : 68;
-            skate.spotPhase += motionPaused ? 0 : dt * (rushOn ? 0.95 : 0.68);
-            skate.spotX = w / 2 + Math.sin(skate.spotPhase) * (w * 0.28);
-            skate.spotY = h / 2 + Math.sin(skate.spotPhase * 2) * (h * 0.18);
-            const spG = ctx.createRadialGradient(skate.spotX, skate.spotY, 10, skate.spotX, skate.spotY, spotR + 24);
-            spG.addColorStop(0, 'rgba(255, 240, 166, 0.58)');
-            spG.addColorStop(0.65, 'rgba(255, 204, 226, 0.28)');
-            spG.addColorStop(1, 'rgba(255, 255, 255, 0)');
-            ctx.fillStyle = spG;
-            ctx.beginPath(); ctx.arc(skate.spotX, skate.spotY, spotR + 24, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = skate.inSpot ? 'rgba(255, 180, 40, 0.78)' : 'rgba(255, 214, 102, 0.48)';
-            ctx.lineWidth = 2.5; ctx.setLineDash([6, 6]);
-            ctx.beginPath(); ctx.arc(skate.spotX, skate.spotY, spotR, 0, Math.PI * 2); ctx.stroke();
-            ctx.setLineDash([]);
-            if (skate.state === 'playing') {
-                ctx.font = '800 12px "Vazirmatn", sans-serif'; ctx.fillStyle = '#c47b00'; ctx.textAlign = 'center';
-                ctx.fillText(rushOn ? '×۴' : '×۲', skate.spotX, skate.spotY - spotR - 6);
-            }
-
-            // Cute cheering pastel crowd along top edge!
-            const cheerRate = (rushOn ? 11 : 4) + skate.hype * 9;
+            // Cute cheering pastel spectators
             SPECTATORS.forEach((sp, i) => {
                 const bx = w * (0.12 + i * 0.15);
-                const bounce = motionPaused ? 0 : Math.abs(Math.sin(sec * cheerRate + i * 0.9)) * ((rushOn ? 8 : 4) + skate.hype * 6);
+                const bounce = motionPaused ? 0 : Math.abs(Math.sin(sec * (skate.roundPause > 0 ? 11 : 3.8) + i * 0.9)) * (skate.roundPause > 0 ? 9 : 4);
                 ctx.save(); ctx.translate(bx, 18 - bounce);
                 ctx.fillStyle = sp.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = sp.hat;
-                ctx.beginPath(); ctx.arc(0, -10, 5, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = INK;
-                ctx.beginPath(); ctx.arc(-3.5, -1, 1.5, 0, Math.PI * 2); ctx.arc(3.5, -1, 1.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = sp.hat; ctx.beginPath(); ctx.arc(0, -10, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-3.5, -1, 1.5, 0, Math.PI * 2); ctx.arc(3.5, -1, 1.5, 0, Math.PI * 2); ctx.fill();
                 ctx.restore();
             });
 
             if (skate.state === 'playing') {
                 skate.elapsed += dt;
-                skate.timeLeft = Math.max(0, skate.timeLeft - dt);
-                skate.hype = Math.max(0, skate.hype - dt * 0.1);
                 if (skate.spinTimer > 0) skate.spinTimer = Math.max(0, skate.spinTimer - dt);
-                if (skate.spinCooldown > 0) skate.spinCooldown = Math.max(0, skate.spinCooldown - dt);
+                if (skate.whiffTimer > 0) skate.whiffTimer = Math.max(0, skate.whiffTimer - dt);
                 if (skate.slowTimer > 0) skate.slowTimer = Math.max(0, skate.slowTimer - dt);
-                if (skate.turboTimer > 0) skate.turboTimer = Math.max(0, skate.turboTimer - dt);
 
-                if (skate.timeLeft <= 5.2 && !skate.rushAnnounced) {
-                    skate.rushAnnounced = true;
-                    sfxFever();
-                    throwCrowdPetals(14);
-                    skate.popups.push({ x: w / 2, y: h * 0.34, text: 'فینال ×۲!', color: '#c43269', life: 1.35 });
+                if (skate.roundPause > 0) {
+                    skate.roundPause -= dt;
+                    if (skate.roundPause <= 0) {
+                        if (skate.round + 1 >= ROUTINES.length) { finishSkate(); ctx.restore(); return; }
+                        loadRoutine(skate.round + 1);
+                    }
                 }
-                const wholeSec = Math.ceil(skate.timeLeft);
-                if (wholeSec < skate.lastSecTick && wholeSec > 0 && wholeSec <= 5) {
-                    skate.lastSecTick = wholeSec;
-                    playTone(760 + (5 - wholeSec) * 65, 620, 0.06, 'sine', 0.06);
-                }
-                if (skate.timeLeft <= 0) { finishSkate(); ctx.restore(); return; }
 
+                // Crisp silky ice glide control
                 let ax = 0, ay = 0;
-                const boost = skate.turboTimer > 0 ? 1.48 : 1;
-                const drag = skate.slowTimer > 0 ? 5.2 : 3.2;
-                if (game.keys.left || skate.keys.left) ax -= 820 * boost;
-                if (game.keys.right || skate.keys.right) ax += 820 * boost;
-                if (skate.keys.up) ay -= 820 * boost;
-                if (skate.keys.down) ay += 820 * boost;
+                const drag = skate.slowTimer > 0 ? 6.2 : 3.8;
+                if (game.keys.left || skate.keys.left) ax -= 860;
+                if (game.keys.right || skate.keys.right) ax += 860;
+                if (skate.keys.up) ay -= 860;
+                if (skate.keys.down) ay += 860;
                 if (skate.pointerActive && ax === 0 && ay === 0) {
-                    ax = (skate.tx - skate.x) * 7.6 * boost; ay = (skate.ty - skate.y) * 7.6 * boost;
+                    ax = (skate.tx - skate.x) * 8.2; ay = (skate.ty - skate.y) * 8.2;
                 }
                 skate.vx += (ax - skate.vx * drag) * dt; skate.vy += (ay - skate.vy * drag) * dt;
                 skate.x = Math.max(42, Math.min(w - 42, skate.x + skate.vx * dt));
                 skate.y = Math.max(54, Math.min(h - 36, skate.y + skate.vy * dt));
-                skate.inSpot = Math.hypot(skate.x - skate.spotX, skate.y - skate.spotY) < spotR + 4;
-                if (skate.inSpot) skate.hype = Math.min(1, skate.hype + dt * 0.2);
 
-                if (Math.hypot(skate.vx, skate.vy) > 25) {
-                    const trailHue = (skate.turboTimer > 0 || skate.combo >= 6 || skate.inSpot || rushOn) ? `hsl(${(sec * 180) % 360}, 92%, 72%)` : (skate.spinTimer > 0 ? '#ff8fb1' : '#ffffff');
-                    skate.trails.push({ x: skate.x, y: skate.y + 18, life: 1, c: trailHue });
-                    if (skate.trails.length > 90) skate.trails.shift();
+                if (Math.hypot(skate.vx, skate.vy) > 26) {
+                    skate.trails.push({ x: skate.x, y: skate.y + 18, life: 1, c: skate.spinTimer > 0 ? '#ff8fb1' : '#ffffff' });
+                    if (skate.trails.length > 85) skate.trails.shift();
                 }
 
-                // Choreography stars collection (magnetic pull during Turbo!)
-                for (let i = skate.stars.length - 1; i >= 0; i--) {
-                    const st = skate.stars[i];
-                    const dist = Math.hypot(skate.x - st.x, skate.y - st.y);
-                    if (skate.turboTimer > 0 && dist < 130 && dist > 1) {
-                        st.x += ((skate.x - st.x) / dist) * 320 * dt;
-                        st.y += ((skate.y - st.y) / dist) * 320 * dt;
+                // Advance numbered choreography path strictly 1 -> 2 -> 3 -> 4!
+                if (skate.roundPause <= 0 && skate.step < 4) {
+                    const target = skate.nodes[skate.step];
+                    if (target && Math.hypot(skate.x - target.x, skate.y - target.y) < 38) {
+                        target.done = true;
+                        skate.step += 1;
+                        skate.score += 20;
+                        sfxCatch(skate.step + 1, skate.step === 4);
+                        setSkatePopup(target.x, target.y - 26, skate.step === 4 ? 'حالا حلقه!' : `+۲۰`, '#0f7653');
+                        for (let i = 0; i < 8; i++) {
+                            const a = (Math.PI * 2 * i) / 8;
+                            skate.particles.push({ x: target.x, y: target.y, vx: Math.cos(a) * 65, vy: Math.sin(a) * 55, r: 5, color: '#ffd84d', life: 0.85 });
+                        }
                     }
-                    if (dist < (skate.turboTimer > 0 ? 54 : 46)) {
-                        collectSkateStar(st, i);
-                    }
+                } else if (skate.step === 4) {
+                    // Drive clean shrinking timing beat ring inside finale ring
+                    skate.ringPhase += dt * 2.15;
                 }
-                // Turbo speed gems (+50 & 3.2s blazing skate boost!)
-                for (let i = skate.clocks.length - 1; i >= 0; i--) {
-                    const ck = skate.clocks[i]; ck.life -= dt;
-                    if (ck.life <= 0) { skate.clocks.splice(i, 1); continue; }
-                    if (Math.hypot(skate.x - ck.x, skate.y - ck.y) < 44) {
-                        skate.turboTimer = 3.2; skate.score += 50; sfxFever(); throwCrowdPetals(8);
-                        skate.popups.push({ x: ck.x, y: ck.y - 18, text: 'سرعت +۵۰!', color: '#0f7653', life: 1.1 });
-                        skate.clocks.splice(i, 1); updateSkateHUD();
-                    }
-                }
-                for (let i = skate.rings.length - 1; i >= 0; i--) {
-                    skate.rings[i].life -= dt;
-                    if (skate.rings[i].life <= 0) skate.rings.splice(i, 1);
-                }
-                // Snappy roaming snowballs (parry with spin!)
+
+                // Calm predictable patrolling snowballs
                 for (const pf of skate.puffs) {
-                    if (pf.stun > 0) pf.stun = Math.max(0, pf.stun - dt);
-                    pf.x += pf.vx * dt; pf.y += pf.vy * dt;
-                    if (pf.x < 40 || pf.x > w - 40) { pf.x = Math.max(40, Math.min(w - 40, pf.x)); pf.vx *= -1; }
-                    if (pf.y < 48 || pf.y > h - 38) { pf.y = Math.max(48, Math.min(h - 38, pf.y)); pf.vy *= -1; }
-                    if (Math.hypot(skate.x - pf.x, skate.y - pf.y) < 34 && skate.spinTimer <= 0 && skate.slowTimer <= 0 && skate.turboTimer <= 0 && pf.stun <= 0) {
-                        skate.slowTimer = 0.7; skate.combo = 0; skate.shake = 0.7; skate.hype = Math.max(0, skate.hype - 0.18); sfxPop();
-                        skate.popups.push({ x: skate.x, y: skate.y - 34, text: 'بونک!', color: '#1b628a', life: 0.8 });
-                        updateSkateHUD();
+                    pf.x = pf.bx + Math.sin(skate.elapsed * pf.sp + pf.ph) * pf.ax;
+                    pf.y = pf.by + Math.cos(skate.elapsed * pf.sp + pf.ph) * pf.ay;
+                    if (skate.roundPause <= 0 && skate.slowTimer <= 0 && skate.spinTimer <= 0 && Math.hypot(skate.x - pf.x, skate.y - pf.y) < 34) {
+                        skate.slowTimer = 0.55;
+                        skate.bonks += 1;
+                        skate.shake = 0.55;
+                        sfxPop();
+                        setSkatePopup(skate.x, skate.y - 34, 'بونک!', '#1b628a');
                     }
                 }
-                spawnSkateEntities();
-                if (Math.random() < dt * 10) updateSkateHUD();
+                updateSkateHUD();
             } else if (skate.state === 'idle') {
-                const t = motionPaused ? 0 : sec * 1.15;
+                const t = motionPaused ? 0 : sec * 0.95;
                 skate.x = w / 2 + Math.sin(t) * Math.min(180, w * 0.28);
                 skate.y = h / 2 + Math.sin(t * 2) * Math.min(72, h * 0.22);
-                skate.vx = Math.cos(t) * 165;
-                if (!motionPaused) { skate.trails.push({ x: skate.x, y: skate.y + 18, life: 0.9, c: '#ffffff' }); if (skate.trails.length > 70) skate.trails.shift(); }
+                skate.vx = Math.cos(t) * 135;
+                if (!motionPaused) { skate.trails.push({ x: skate.x, y: skate.y + 18, life: 0.9, c: '#ffffff' }); if (skate.trails.length > 68) skate.trails.shift(); }
             }
 
-            // Smooth continuous double etched skate ribbons!
+            // Smooth continuous double etched skate ribbons
             for (let i = 1; i < skate.trails.length; i++) {
                 const a = skate.trails[i - 1], b = skate.trails[i];
                 if (Math.hypot(a.x - b.x, a.y - b.y) > 45) continue;
@@ -2652,7 +2541,7 @@
             }
             ctx.globalAlpha = 1;
 
-            // Crowd petals drifting across the rink
+            // Crowd petals
             for (let i = skate.petals.length - 1; i >= 0; i--) {
                 const pt = skate.petals[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
                 if (pt.life <= 0) { skate.petals.splice(i, 1); continue; }
@@ -2660,51 +2549,59 @@
                 drawMiniHeart(ctx, pt.x, pt.y, 6, pt.color); ctx.restore();
             }
 
-            // Faint choreography connector ribbon between stars of same arc
-            const groups = {};
-            skate.stars.forEach((s) => { if (s.rid) (groups[s.rid] = groups[s.rid] || []).push(s); });
-            Object.values(groups).forEach((arr) => {
-                if (arr.length < 2) return;
-                arr.sort((a, b) => a.seq - b.seq);
-                ctx.save(); ctx.strokeStyle = 'rgba(255, 206, 92, 0.45)'; ctx.lineWidth = 3; ctx.setLineDash([6, 6]);
-                ctx.beginPath(); arr.forEach((s, idx) => idx === 0 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y)); ctx.stroke();
-                ctx.setLineDash([]); ctx.restore();
-            });
+            // Draw clean numbered choreography ribbon: 1 -> 2 -> 3 -> 4 -> Ring!
+            if (skate.state !== 'idle' && skate.nodes.length === 4) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 180, 198, 0.55)'; ctx.lineWidth = 3.5; ctx.setLineDash([7, 7]);
+                ctx.beginPath();
+                skate.nodes.forEach((n, i) => i === 0 ? ctx.moveTo(n.x, n.y) : ctx.lineTo(n.x, n.y));
+                if (skate.ring) ctx.lineTo(skate.ring.x, skate.ring.y);
+                ctx.stroke(); ctx.setLineDash([]); ctx.restore();
 
-            // Shimmering spin rings with pulsing golden timing circle!
-            for (const rn of skate.rings) {
-                const ratio = Math.max(0.1, rn.life / rn.max);
-                const beat = 0.5 + 0.5 * Math.sin((skate.elapsed * 3.8) + rn.max);
-                const isSweet = beat > 0.64;
-                ctx.save(); ctx.translate(rn.x, rn.y);
-                ctx.strokeStyle = isSweet ? 'rgba(255, 192, 32, 0.92)' : 'rgba(255, 130, 180, 0.78)';
-                ctx.lineWidth = isSweet ? 5 : 4; ctx.setLineDash([8, 6]);
-                ctx.beginPath(); ctx.ellipse(0, 0, 44 * (0.72 + ratio * 0.28), 27 * (0.72 + ratio * 0.28), 0, 0, Math.PI * 2); ctx.stroke();
-                ctx.setLineDash([]);
-                ctx.fillStyle = isSweet ? 'rgba(255, 240, 180, 0.45)' : 'rgba(255, 224, 238, 0.42)'; ctx.fill();
-                // Inner timing pulse ring
-                ctx.strokeStyle = isSweet ? '#ffb703' : '#ff8fb1'; ctx.lineWidth = 2.4;
-                ctx.beginPath(); ctx.ellipse(0, 0, 16 + beat * 26, 10 + beat * 16, 0, 0, Math.PI * 2); ctx.stroke();
-                ctx.font = '800 13px "Vazirmatn", sans-serif'; ctx.fillStyle = isSweet ? '#b86800' : '#c23f72'; ctx.textAlign = 'center';
-                ctx.fillText(isSweet ? 'الان!' : 'بچرخ!', 0, 4); ctx.restore();
+                skate.nodes.forEach((n, i) => {
+                    const isNext = i === skate.step;
+                    const pulse = isNext ? (1 + Math.sin(sec * 7) * 0.14) : 1;
+                    ctx.save(); ctx.translate(n.x, n.y); ctx.scale(pulse, pulse);
+                    ctx.beginPath(); ctx.arc(0, 0, isNext ? 21 : 17, 0, Math.PI * 2);
+                    ctx.fillStyle = n.done ? '#d9f8eb' : (isNext ? '#ffd84d' : 'rgba(255,255,255,0.82)');
+                    ctx.fill();
+                    ctx.strokeStyle = n.done ? '#23a678' : (isNext ? '#ffffff' : 'rgba(198,176,170,0.6)');
+                    ctx.lineWidth = isNext ? 3.5 : 2; ctx.stroke();
+                    ctx.fillStyle = n.done ? '#0f7653' : (isNext ? '#5c3400' : '#9c8379');
+                    ctx.font = '800 16px "Lalezar", "Vazirmatn", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(n.done ? '✓' : toFa(n.num), 0, 1);
+                    ctx.restore();
+                });
+
+                // Finale Spin Ring (locked gray until 4 is done, then lights up with crisp shrinking timing circle!)
+                if (skate.ring) {
+                    const unlocked = skate.step >= 4;
+                    const rNorm = Math.abs(Math.sin(skate.ringPhase));
+                    const isSweet = unlocked && rNorm < 0.34;
+                    ctx.save(); ctx.translate(skate.ring.x, skate.ring.y);
+                    ctx.fillStyle = unlocked ? (isSweet ? 'rgba(255, 240, 175, 0.65)' : 'rgba(255, 218, 234, 0.55)') : 'rgba(255,255,255,0.45)';
+                    ctx.strokeStyle = unlocked ? (isSweet ? '#ffb703' : '#ff79a8') : 'rgba(180,196,210,0.65)';
+                    ctx.lineWidth = unlocked ? 4.5 : 2.5;
+                    ctx.setLineDash([8, 6]);
+                    ctx.beginPath(); ctx.ellipse(0, 0, 44, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // ONE clear shrinking rhythm ring when unlocked!
+                    if (unlocked && skate.roundPause <= 0) {
+                        const s = 1 + rNorm * 0.9;
+                        ctx.strokeStyle = isSweet ? '#f59e0b' : '#ff5e97';
+                        ctx.lineWidth = 3;
+                        ctx.beginPath(); ctx.ellipse(0, 0, 44 * s, 30 * s, 0, 0, Math.PI * 2); ctx.stroke();
+                    }
+                    ctx.font = '800 13px "Vazirmatn", sans-serif';
+                    ctx.fillStyle = unlocked ? (isSweet ? '#a15800' : '#b23262') : '#8ca0b0';
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(unlocked ? (isSweet ? 'الان!' : 'بچرخ!') : 'قفل', 0, 1);
+                    ctx.restore();
+                }
             }
 
-            // Collect stars & mint +4s bonus stars
-            for (const st of skate.stars) {
-                const s = 13 + Math.sin(sec * 5 + st.phase) * 2.5;
-                drawSparkle(ctx, st.x, st.y, s, '#ffd84d');
-                drawSparkle(ctx, st.x, st.y, s * 0.5, '#fffdf0');
-            }
-            for (const ck of skate.clocks) {
-                const s = 12 + Math.sin(sec * 6 + ck.phase) * 2;
-                ctx.save(); ctx.translate(ck.x, ck.y);
-                ctx.beginPath(); ctx.arc(0, 0, s + 3, 0, Math.PI * 2); ctx.fillStyle = '#d9f8eb'; ctx.fill();
-                ctx.strokeStyle = '#189970'; ctx.lineWidth = 2.2; ctx.stroke();
-                ctx.fillStyle = '#0f7653'; ctx.font = '800 12px "Lalezar", "Vazirmatn", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('⚡', 0, 1); ctx.restore();
-            }
-
-            // Cute round roaming snowballs
+            // Patrol snowballs
             for (const pf of skate.puffs) {
                 drawRoundIceBall(ctx, { x: pf.x, y: pf.y, r: pf.r, variant: 'bounce', wobble: 0 }, sec);
             }
@@ -2712,9 +2609,9 @@
             const spinSX = skate.spinTimer > 0 ? Math.max(0.24, Math.abs(Math.cos(skate.spinTimer * 24))) : 1;
             drawPassionCharacter(ctx, {
                 x: skate.x, y: skate.y, scale: 0.48,
-                rot: Math.max(-0.18, Math.min(0.18, skate.vx * 0.0005)),
+                rot: skate.whiffTimer > 0.55 ? Math.sin(sec * 50) * 0.16 : Math.max(-0.18, Math.min(0.18, skate.vx * 0.0005)),
                 sx: spinSX, sy: 1,
-                mood: skate.slowTimer > 0 ? 'error' : ((skate.spinTimer > 0 || skate.inSpot) ? 'joy' : 'available'),
+                mood: skate.slowTimer > 0 ? 'error' : (skate.spinTimer > 0 ? 'joy' : 'available'),
                 sec, stride: Math.sin(sec * 8) * 4, withSkates: true, withHeld: true
             });
 
@@ -2724,15 +2621,19 @@
                 ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
                 drawSnowflake(ctx, p.x, p.y, p.r, p.color); ctx.restore();
             }
-            for (let i = skate.popups.length - 1; i >= 0; i--) {
-                const pop = skate.popups[i]; pop.y -= 44 * dt; pop.life -= dt * 1.15;
-                if (pop.life <= 0) { skate.popups.splice(i, 1); continue; }
-                ctx.save(); ctx.globalAlpha = Math.max(0, pop.life);
-                ctx.direction = 'rtl';
-                ctx.font = '800 18px "Lalezar", "Vazirmatn", sans-serif'; ctx.textAlign = 'center';
-                ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.strokeText(pop.text, pop.x, pop.y);
-                ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y);
-                ctx.direction = 'inherit'; ctx.restore();
+
+            // Single crisp readable popup
+            if (skate.popup) {
+                skate.popup.y -= 36 * dt; skate.popup.life -= dt * 1.1;
+                if (skate.popup.life <= 0) skate.popup = null;
+                else {
+                    ctx.save(); ctx.globalAlpha = Math.max(0, skate.popup.life);
+                    ctx.direction = 'rtl';
+                    ctx.font = '800 18px "Lalezar", "Vazirmatn", sans-serif'; ctx.textAlign = 'center';
+                    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4.5; ctx.strokeText(skate.popup.text, skate.popup.x, skate.popup.y);
+                    ctx.fillStyle = skate.popup.color; ctx.fillText(skate.popup.text, skate.popup.x, skate.popup.y);
+                    ctx.direction = 'inherit'; ctx.restore();
+                }
             }
             ctx.restore();
         }
